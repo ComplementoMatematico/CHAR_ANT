@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espacio de Interacción Didáctica</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;family=Dancing+Script:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --uow:#001641;
+  --uow-soft:#13306b;
+  --uow-pale:#5b7099;
+  --grey:#e4e4e4;
+  --grey-dark:#9aa0a8;
+  --ink:#1c1f24;
+  --paper:#ffffff;
+  --scale:1;             /* master zoom: controls ALL slide text + image sizes at once */
+  --img-h:340px;          /* base height for full-width figures, scales with --scale */
+  --subimg-h:240px;       /* base height for side-by-side sub-figures, scales with --scale */
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;background:#1b1f27;font-family:'Source Serif 4',Georgia,'Times New Roman',serif;}
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,#262c38,#14171d 75%);}
+.stage{position:relative;width:1280px;height:720px;background:#fff;box-shadow:0 25px 70px rgba(0,0,0,.5);border-radius:6px;overflow:hidden;transform-origin:center center;flex:0 0 auto;}
+
+.slide{position:absolute;top:0;left:0;right:0;bottom:40px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .3s ease;}
+.slide.active{opacity:1;visibility:visible;z-index:2;}
+
+.topbar{
+  flex:0 0 26px;height:26px;background:var(--grey);border-bottom:2px solid var(--uow);
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:14px;
+  padding:0 26px;
+  font-size:calc(11px*var(--scale));letter-spacing:.05em;text-transform:uppercase;color:var(--uow-soft);font-weight:600;
+}
+.topbar .mark{width:9px;height:9px;border-radius:50%;background:var(--uow);display:inline-block;margin-right:9px;flex:0 0 auto;}
+.topbar-left{display:flex;align-items:center;justify-self:start;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-center{display:flex;align-items:center;justify-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-right{display:flex;align-items:center;justify-self:end;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.frametitle{flex:0 0 auto;background:var(--uow);color:#fff;padding:15px 56px;font-size:calc(25px*var(--scale));font-weight:700;line-height:1.25;box-shadow:0 3px 6px rgba(0,0,0,.22);}
+
+.content{flex:1 1 auto;overflow-y:auto;padding:26px 60px 14px;font-size:calc(17px*var(--scale));line-height:1.5;color:var(--ink);}
+.content.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.content.dense{font-size:calc(15px*var(--scale));line-height:1.42;padding-top:18px;}
+.content p{margin:10px 0;}
+.content > p:first-child{margin-top:0;}
+
+.content ul{list-style:none;margin:8px 0;padding-left:0;}
+.content ul:not(.toc-list) li{position:relative;padding-left:26px;margin:8px 0;}
+.content ul:not(.toc-list) li::before{content:"";position:absolute;left:0;top:9px;width:9px;height:9px;border-radius:50%;background:var(--uow);}
+.content ul ul{margin:6px 0 6px 2px;}
+.content ul ul li{margin:6px 0;}
+.content ul ul li::before{width:7px;height:7px;background:transparent;border:2px solid var(--uow);top:7px;}
+.content li.check{padding-left:30px;}
+.content li.check::before{content:"\2713";background:none;width:auto;height:auto;border:none;color:var(--uow);font-weight:700;font-size:calc(15px*var(--scale));top:0px;left:0;}
+.dense li{margin:6px 0;}
+
+.tcb{border:2px solid var(--uow);border-radius:8px;margin:16px 0;background:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(0,22,65,.10);}
+.tcb-title{background:var(--uow);color:#fff;padding:8px 18px;font-weight:700;font-size:calc(15px*var(--scale));}
+.tcb-body{padding:14px 22px 18px;}
+.dense .tcb-body{padding:12px 20px 16px;}
+
+.eqtable{display:grid;grid-template-columns:max-content 1fr max-content;gap:9px 24px;align-items:center;margin:4px 0 10px;}
+.eqtable .lbl{font-weight:700;color:var(--uow);font-size:calc(15px*var(--scale));}
+.eqtable .dom{color:#555;font-size:calc(14.5px*var(--scale));white-space:nowrap;font-style:italic;}
+
+table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:calc(14.5px*var(--scale));}
+table.data th,table.data td{border:1px solid var(--uow);padding:5px 9px;text-align:center;}
+table.data thead th{background:var(--uow);color:#fff;font-weight:700;}
+.tabcap,.figcap{font-size:calc(13.5px*var(--scale));color:#444;text-align:center;margin:6px 0 14px;font-style:italic;}
+
+figure.fig{margin:10px 0;text-align:center;}
+figure.fig img{max-width:100%;max-height:calc(var(--img-h)*var(--scale));object-fit:contain;display:block;margin:0 auto;}
+.subfigs{display:flex;gap:1px;justify-content:center;margin-top:4px;}
+.subfig{flex:1;text-align:center;}
+.subfig img{max-width:115%;max-height:calc(var(--subimg-h)*var(--scale));object-fit:contain;display:block;margin:0 auto;}
+.subfig figcaption{font-size:calc(13px*var(--scale));margin-top:6px;color:#444;}
+
+.toc-list{list-style:none;padding:0;margin:14px 0;}
+.toc-list li{display:flex;align-items:center;gap:16px;padding:13px 6px;font-size:calc(19px*var(--scale));border-bottom:1px solid #eee;color:var(--ink);transition:color .2s;}
+.toc-list li:last-child{border-bottom:none;}
+.toc-list .dot{width:13px;height:13px;border-radius:50%;background:var(--uow);flex:0 0 auto;}
+.toc-list li.shaded{color:#aab0b8;}
+.toc-list li.shaded .dot{background:#d7d9dd;}
+.toc-list li.current{color:var(--uow);font-weight:700;font-size:calc(21px*var(--scale));}
+
+.title-slide .content{justify-content:center;padding-top:0;}
+.title-box{background:var(--uow);color:#fff;padding:24px 54px;border-radius:6px;max-width:1000px;}
+.title-box h1{margin:0;font-size:calc(26px*var(--scale));font-weight:700;line-height:1.32;}
+.title-box .subtitle{margin-top:12px;font-size:calc(15px*var(--scale));font-weight:400;opacity:.92;line-height:1.4;}
+.t-author{margin-top:22px;font-size:calc(18px*var(--scale));font-weight:700;color:var(--ink);}
+.t-institute{margin-top:6px;font-size:calc(13.5px*var(--scale));color:#444;line-height:1.4;}
+.t-date{margin-top:10px;font-size:calc(12.5px*var(--scale));color:#666;}
+.t-logos{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,40px);margin-top:20px;width:100%;max-width:1080px;flex-wrap:nowrap;}
+.t-logos img{flex:1 1 0;min-width:0;width:auto;height:auto;max-width:170px;max-height:calc(70px*var(--scale));object-fit:contain;}
+
+.final-slide .content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;}
+.final-slide .calligra{font-family:'Dancing Script',cursive;font-size:calc(44px*var(--scale));color:var(--uow);font-weight:700;}
+
+.bib-list{list-style:none;padding:0;margin:6px 0;}
+.bib-list li{padding-left:34px;position:relative;margin:13px 0;font-size:calc(14.5px*var(--scale));line-height:1.45;}
+.bib-list li .num{position:absolute;left:0;top:0;color:var(--uow);font-weight:700;}
+.bib-list .eyebrow{display:block;color:var(--uow-pale);font-size:calc(12px*var(--scale));text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;font-weight:600;}
+
+/* ── Sistema gen&eacute;rico de fragmentos: marca cualquier elemento con
+   class="fragment" para que se revele uno por click del control/teclado, o
+   class="fragment-auto" (+ opcional data-delay="600" en ms) para que se
+   revele solo, con tiempo, apenas entras a la diapositiva. Mismo look en
+   ambos casos, solo cambia qui&eacute;n dispara el cambio de clase .visible. ── */
+.fragment, .fragment-auto{opacity:0;transform:translateY(18px);transition:opacity .42s ease,transform .42s ease;}
+.fragment.visible, .fragment-auto.visible{opacity:1;transform:translateY(0);}
+.farr.fragment, .farr.fragment-auto{transform:none;}
+
+.footbar{flex:0 0 30px;height:40px;display:flex;font-size:calc(13px*var(--scale));font-weight:600;}
+.footbar.global{position:absolute;left:0;right:0;bottom:0;z-index:5;}
+.footbar > div{display:flex;align-items:center;overflow:hidden;}
+.fb-author{flex:0 0 35%;background:var(--uow);color:#fff;justify-content:center;padding:0 10px;white-space:nowrap;}
+.fb-title{flex:0 0 35%;background:var(--grey);color:var(--uow);justify-content:center;padding:0 10px;text-align:center;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:calc(15px*var(--scale));}
+.fb-date{flex:1 1 30%;background:var(--uow);color:#fff;justify-content:flex-end;padding:0 16px;gap:14px;white-space:nowrap;}
+
+.fb-controls{display:flex;align-items:center;gap:6px;flex:0 0 auto;height:100%;}
+.fb-controls button{
+  width:24px;height:24px;flex:0 0 auto;border-radius:50%;border:none;
+  background:rgba(255,255,255,.16);color:#fff;font-size:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s;
+}
+.fb-controls button:hover{background:rgba(255,255,255,.34);}
+.fb-controls button:disabled{opacity:.35;cursor:default;}
+
+.progress{position:fixed;top:0;left:0;height:4px;background:var(--uow);z-index:60;width:0;transition:width .25s ease;}
+.hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(0,22,65,.88);color:#fff;font-size:13px;padding:9px 18px;border-radius:20px;z-index:50;opacity:0;transition:opacity .5s;pointer-events:none;font-family:'Source Serif 4',serif;}
+.hint.show{opacity:1;}
+
+
+/* ════════════════════════════════
+   S6 — FLUJO
+════════════════════════════════ */
+.s6-wrap { position:relative; z-index:2; width:min(1000px,94%); }
+.flow-row {
+  display:flex; align-items:stretch; justify-content:center;
+  margin-top:clamp(.8rem,2vh,1.4rem); gap:0;
+}
+.fnode {
+  background:var(--card); border:1.5px solid var(--border);
+  border-radius:clamp(.6rem,1.4vw,1.2rem);
+  padding:clamp(.7rem,1.8vw,1.3rem) clamp(.5rem,1.2vw,1rem);
+  text-align:center; width:clamp(110px,21%,200px); flex-shrink:0;
+  box-shadow:var(--sh);
+}
+.fn-ico { font-size:var(--t-icon); display:block; margin-bottom:.4rem; }
+.fn-ttl {
+  font-family:'JetBrains Mono',monospace;
+  font-size:var(--t-label); font-weight:700; color:var(--ink); margin-bottom:.25rem;
+}
+.fn-dsc { font-size:var(--t-label); color:var(--muted); line-height:1.45; }
+
+.farr {
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:0 clamp(.1rem,.5vw,.4rem); flex-shrink:0;
+}
+.arr-line {
+  width:clamp(16px,2.5vw,38px); height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--acc3)); position:relative;
+}
+.arr-line::after {
+  content:'▶'; position:absolute; right:-9px; top:-7px;
+  font-size:.68rem; color:var(--acc3);
+}
+.arr-lbl { font-size:var(--t-label); font-family:'JetBrains Mono',monospace; color:var(--muted); margin-top:.28rem; white-space:nowrap; }
+
+.code-mini {
+  background:#1e1e2e; border-radius:.45rem;
+  padding:.35rem .5rem; margin-top:.45rem;
+  font-family:'JetBrains Mono',monospace;
+  font-size:var(--t-code); line-height:1.7; color:#cdd6f4; text-align:left;
+}
+.cm{color:#89b4fa;} .ca{color:#a6e3a1;}
+.qr-mini { width:clamp(46px,7vw,68px); height:clamp(46px,7vw,68px); margin:.45rem auto 0; display:block; }
+.pl-list { margin:.4rem 0 0; }
+.pl { height:5px; border-radius:3px; background:rgba(0,59,126,.2); margin:3px 0; }
+.pl:nth-child(2){width:62%;background:rgba(0,38,79,.2);}
+.pl:nth-child(3){background:rgba(31,95,168,.2);}
+.pl:nth-child(4){width:76%;background:rgba(47,72,88,.2);}
+
+.flow-note {
+  margin-top:var(--gap); background:rgba(255,255,255,.75);
+  border:1px solid var(--border);
+  border-radius:clamp(.5rem,1.2vw,.9rem);
+  padding:.6rem clamp(.8rem,2vw,1.3rem);
+  font-size:var(--t-body); color:var(--ink2); line-height:1.65;
+}
+.flow-note strong { color:var(--accent); }
+
+/* ════════════════════════════════
+   QA SLIDE — pregunta → respuesta → siguiente pregunta
+════════════════════════════════ */
+.qa-col {
+  flex: 1 1 55%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Cada panel ocupa exactamente el mismo espacio y se superpone */
+.qa-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(14px*var(--scale));
+  opacity: 0;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+/* El panel 0 arranca visible */
+.qa-panel[data-qa="0"] { opacity: 1; pointer-events: auto; }
+
+/* Anular el translateY del sistema .fragment para estos paneles */
+.qa-panel.fragment,
+.qa-panel.fragment.visible {
+  transform: none !important;
+}
+/* La visibilidad la maneja syncQAPanels, no la clase .visible */
+.qa-panel.fragment.visible { opacity: 0; } /* sobreescrito por syncQAPanels */
+
+.qa-question {
+  font-size: calc(19px*var(--scale));
+  font-weight: 700;
+  color: var(--uow);
+  line-height: 1.3;
+  border-left: 4px solid var(--uow);
+  padding-left: calc(14px*var(--scale));
+}
+.qa-question strong { color: var(--uow-soft); }
+
+.qa-answer {
+  font-size: calc(16px*var(--scale));
+  color: var(--ink);
+  line-height: 1.55;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: calc(12px*var(--scale)) calc(16px*var(--scale));
+  border-left: 4px solid var(--uow-pale);
+}
+.beamer-video-slide {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Video ocupa todo el área bajo el topbar */
+.bv-bg {
+  position: absolute;
+  top: 26px; /* altura del topbar */
+  left: 0; right: 0; bottom: 40px; /* bottom = footbar height */
+  z-index: 0;
+}
+.bv-video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Velo oscuro semitransparente para legibilidad del texto */
+.bv-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0,22,65,0.78) 0%,
+    rgba(0,22,65,0.45) 60%,
+    rgba(0,0,0,0.25) 100%
+  );
+}
+
+/* Título flotante que reemplaza al frametitle (el frametitle original se oculta) */
+.beamer-video-slide .frametitle { display: none; }
+.bv-frametitle {
+  position: absolute;
+  top: 26px; left: 0; right: 0;
+  background: rgba(0,22,65,0.82);
+  color: #fff;
+  padding: calc(10px*var(--scale)) calc(56px*var(--scale));
+  font-size: calc(22px*var(--scale));
+  font-weight: 700;
+  line-height: 1.25;
+  z-index: 3;
+  letter-spacing: 0.01em;
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(4px);
+}
+
+/* Área de preguntas overlay */
+.bv-overlay {
+  position: absolute;
+  top: calc(26px + calc(44px*var(--scale)));  /* topbar + bv-frametitle aprox */
+  left: 0; right: 0; bottom: 40px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(20px*var(--scale)) calc(60px*var(--scale));
+  gap: calc(18px*var(--scale));
+}
+
+/* Cada bloque-pregunta */
+.bv-question {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px*var(--scale));
+  background: rgba(255,255,255,0.10);
+  border-left: 4px solid #fff;
+  border-radius: 0 8px 8px 0;
+  padding: calc(12px*var(--scale)) calc(20px*var(--scale));
+  backdrop-filter: blur(6px);
+  max-width: 70%;
+}
+.bv-badge {
+  font-size: calc(10px*var(--scale));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.65);
+}
+.bv-text {
+  font-size: calc(20px*var(--scale));
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bv-text strong { color: #ffd966; }
+
+/* La primera pregunta tiene el borde en color acento */
+.bv-q0 { border-left-color: #ffd966; }
+.bv-q1 { border-left-color: #a8d8ea; }
+.bv-q2 { border-left-color: #b5ead7; }
+
+/* Nota de contexto al final */
+.bv-note {
+  margin-top: calc(8px*var(--scale));
+  font-size: calc(13px*var(--scale));
+  color: rgba(255,255,255,0.80);
+  background: rgba(0,22,65,0.55);
+  border-radius: 6px;
+  padding: calc(8px*var(--scale)) calc(16px*var(--scale));
+  backdrop-filter: blur(4px);
+  max-width: 65%;
+  font-style: italic;
+  line-height: 1.4;
+}
+.bv-note strong { color: #ffd966; font-style: normal; }
+
+/* Los fragments dentro del overlay usan la misma animación base,
+   pero con translateY más sutil para verse bien sobre el video */
+.beamer-video-slide .fragment {
+  transform: translateY(12px);
+}
+
+/* ══════════════════════════════════════════════
+   TEMPORIZADOR GLOBAL (flota sobre el encabezado, cualquier slide)
+══════════════════════════════════════════════ */
+#timerBtn { font-size: 13px; }
+
+.dig-timer {
+  position: absolute;
+  top: 40px;
+  right: 30px;
+  left: auto;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  background: rgba(6,14,32,.92);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px;
+  padding: 8px 14px 8px 10px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.45);
+  transform-origin: center center;
+  transition: top .5s cubic-bezier(.4,0,.2,1),
+              left .5s cubic-bezier(.4,0,.2,1),
+              right .5s cubic-bezier(.4,0,.2,1),
+              transform .5s cubic-bezier(.34,1.3,.4,1),
+              box-shadow .5s ease,
+              background .5s ease;
+}
+.dig-timer.visible { display: flex; animation: dtIn .26s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes dtIn { from{opacity:0; transform:translateY(-6px) scale(.92);} to{opacity:1;transform:none;} }
+
+/* ── Al iniciar (running): se centra en la diapositiva y crece al triple ── */
+.dig-timer.running {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%,-50%) scale(3);
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  background: rgba(6,14,32,.96);
+  animation: none;             /* evita conflicto con dtIn al centrarse */
+}
+
+/* aro + dígitos, tamaño fijo (no escala con la slide) */
+.dt-ring-wrap {
+  position: relative;
+  width: calc(58px*var(--scale));
+  height: calc(58px*var(--scale));
+  flex: 0 0 auto;
+}
+.dt-ring { position:absolute; inset:0; width:100%; height:100%; }
+.dt-ring circle { fill:none; stroke-width:7; }
+.dt-ring-bg { stroke: rgba(255,255,255,.18); }
+.dt-ring-fg {
+  stroke: #ff9f0a;
+  stroke-linecap: round;
+  stroke-dasharray: 339.29;      /* 2π·54 */
+  stroke-dashoffset: 0;
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  transition: stroke-dashoffset .95s linear, stroke .3s;
+}
+.dt-clock {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center; gap:0;
+}
+.dt-field {
+  width: calc(19px*var(--scale));
+  background: transparent; border: none; outline: none;
+  text-align: center;
+  font-family: ui-monospace,'SF Mono','Courier New',monospace;
+  font-size: calc(15px*var(--scale)); font-weight: 700;
+  color: #fff; caret-color: #ff9f0a;
+  padding: 0; border-radius: 4px;
+  transition: background .18s;
+  line-height: 1;
+}
+.dt-field:focus { background: rgba(255,159,10,.22); }
+.dt-field::selection { background: rgba(255,159,10,.4); }
+.dt-field::-webkit-outer-spin-button,
+.dt-field::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.dt-colon {
+  font-family: ui-monospace,'SF Mono','Courier New',monospace;
+  font-size: calc(14px*var(--scale)); font-weight: 700; color:#fff;
+  transform: translateY(-1px);
+}
+.dig-timer.running .dt-colon { animation: dtColon 1s steps(1) infinite; }
+@keyframes dtColon { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+/* estados */
+.dig-timer.warning .dt-field { color:#ffe14d; }
+.dig-timer.warning .dt-ring-fg { stroke:#ffd60a; }
+.dig-timer.danger  .dt-field { color:#ff6b6b; }
+.dig-timer.danger  .dt-ring-fg { stroke:#ff453a; }
+.dig-timer.done .dt-field, .dig-timer.done .dt-colon { color:#ff6b6b; }
+
+/* al terminar el tiempo: se mantiene centrado y grande, y pulsa en rojo */
+.dig-timer.done {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%,-50%) scale(3);
+  animation: dtDonePulse 0.7s ease-in-out infinite;
+}
+@keyframes dtDonePulse {
+  0%,100%{ box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 0 rgba(255,69,58,.55); }
+  50%    { box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 24px rgba(255,69,58,0); }
+}
+
+/* botones redondos pequeños */
+.dt-btns { display:flex; gap:8px; align-items:center; flex:0 0 auto; }
+.dt-btn {
+  width: calc(30px*var(--scale)); height: calc(30px*var(--scale));
+  border-radius: 50%; border: none; cursor: pointer;
+  font-size: calc(13px*var(--scale)); font-weight: 700;
+  display:flex; align-items:center; justify-content:center;
+  transition: filter .18s, transform .1s, background .18s;
+  padding: 0;
+}
+.dt-btn:active { transform: scale(.9); }
+.dt-reset { background: rgba(255,255,255,.16); color:#fff; }
+.dt-reset:hover { background: rgba(255,255,255,.3); }
+.dt-play {
+  background: rgba(48,209,88,.28); color:#5cf08a;
+  border: 1px solid rgba(48,209,88,.55);
+}
+.dt-play:hover { filter: brightness(1.15); }
+.dig-timer.running .dt-play {
+  background: rgba(255,159,10,.28); color:#ffc861;
+  border-color: rgba(255,159,10,.55);
+}
+
+/* ════════════════════════════════════════════════
+   S5 — Animación: código → link → sobre → compartir → Claude
+════════════════════════════════════════════════ */
+.share-flow{
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(6px,1.4vw,16px); flex-wrap:nowrap;
+  margin-top:clamp(10px,2.4vh,22px);
+}
+.sf-stage{
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  min-width:0;
+}
+.sf-cap{
+  font-size:calc(11px*var(--scale)); color:var(--uow-pale);
+  text-transform:uppercase; letter-spacing:.06em; font-weight:600;
+}
+.sf-arrow{
+  color:var(--uow); font-weight:700; font-size:calc(20px*var(--scale));
+  flex:0 0 auto;
+}
+
+/* Paso 1 · bloque de código */
+.sf-code{
+  position:relative; overflow:visible;
+  background:#0f1730; color:#d7e3ff; border-radius:8px;
+  padding:9px 13px; font-family:'Courier New',monospace;
+  font-size:calc(12px*var(--scale)); line-height:1.5;
+  box-shadow:0 2px 8px rgba(0,0,0,.25); text-align:left;
+  border:1px solid #1f2b4d;
+}
+.sf-code .sf-line{ display:block; white-space:nowrap; }
+.sf-code .sf-line:first-child{ color:#7fa8ff; }
+.sf-code .sf-line:last-child{ color:#7fa8ff; }
+.sf-code .sf-line-in{ color:#9fe0b0; }
+/* al revelarse el fragmento, la línea interior "se escribe" */
+.sf-stage.fragment.visible .sf-line-in{
+  animation:sfType .7s steps(6) both;
+}
+@keyframes sfType{ from{opacity:0;} to{opacity:1;} }
+
+/* ── Sistema de tecleo (typing) reutilizable para bloques LaTeX ── */
+.sf-tex{ min-width:calc(118px*var(--scale)); }
+.sf-tex .sf-tline{ display:block; white-space:nowrap;
+  font-size:calc(7.8px*var(--scale)); line-height:1.5; }
+.sf-tt{ display:inline-block; overflow:hidden; white-space:nowrap;
+  width:0; vertical-align:bottom; color:#d7e3ff; }
+.sf-tt-h{ color:#c58bff; }      /* \begin / \end resaltados */
+.sf-tt-in{ color:#9fe0b0; }     /* línea interior */
+/* cada línea se escribe en su turno según --tn (máquina de escribir) */
+.sf-stage.fragment.visible .sf-tt{
+  animation:sfTypeLine .5s steps(24,end) both;
+  animation-delay:calc((var(--tn) - 1) * .55s);
+}
+@keyframes sfTypeLine{ from{ width:0; } to{ width:100%; } }
+/* cursor que parpadea mientras se escribe y se oculta al terminar */
+.sf-caret{ position:absolute; left:11px; bottom:11px;
+  width:calc(5px*var(--scale)); height:calc(9px*var(--scale)); background:#9fe0b0; }
+.sf-stage.fragment.visible .sf-caret-a{
+  animation:sfCaretBlink .5s steps(1) 0s 5, sfCaretHide .1s linear 2.5s both;
+}
+.sf-stage.fragment.visible .sf-caret-b{
+  animation:sfCaretBlink .5s steps(1) 0s 4, sfCaretHide .1s linear 2.0s both;
+}
+@keyframes sfCaretBlink{ 0%,49%{opacity:1;} 50%,100%{opacity:0;} }
+@keyframes sfCaretHide{ to{ opacity:0; } }
+
+/* Claude serpenteando por el borde del código */
+.sf-crawler{
+  position:absolute; top:0; left:0;
+  width:calc(20px*var(--scale)); height:calc(20px*var(--scale));
+  margin:calc(-10px*var(--scale)) 0 0 calc(-10px*var(--scale));
+  filter:drop-shadow(0 0 5px rgba(217,119,87,.85));
+  opacity:0;
+  offset-path:content-box;      /* recorre el rectángulo del código */
+  offset-rotate:auto;           /* gira para "mirar" hacia donde avanza -> efecto serpiente */
+  offset-distance:0%;
+}
+/* al aparecer el código, la cepa se enciende y da vueltas continuas */
+.sf-stage.fragment.visible .sf-crawler{
+  animation:sfCrawl 3.4s linear infinite, sfCrawlIn .4s ease both;
+}
+@keyframes sfCrawl{
+  from{ offset-distance:0%; }
+  to{ offset-distance:100%; }
+}
+@keyframes sfCrawlIn{
+  from{ opacity:0; } to{ opacity:1; }
+}
+/* cuando aparece la Claude final, la cepa viajera se retira suavemente */
+.content:has(.sf-claude.visible) .sf-crawler{
+  opacity:0; transition:opacity .5s ease;
+}
+@supports not (offset-path:content-box){
+  /* respaldo para navegadores sin motion-path: la cepa orbita el borde */
+  .sf-crawler{ top:50%; left:50%; margin:calc(-10px*var(--scale)) 0 0 calc(-10px*var(--scale)); }
+  .sf-stage.fragment.visible .sf-crawler{
+    animation:sfOrbit 3.4s linear infinite, sfCrawlIn .4s ease both;
+  }
+  @keyframes sfOrbit{
+    from{ transform:rotate(0) translate(calc(38px*var(--scale))) rotate(0); }
+    to{ transform:rotate(360deg) translate(calc(38px*var(--scale))) rotate(-360deg); }
+  }
+}
+
+/* Paso 2 · link */
+.sf-link{
+  background:#eef2ff; color:var(--uow); border:1.5px solid var(--uow-soft);
+  border-radius:20px; padding:8px 15px; font-weight:700;
+  font-size:calc(12.5px*var(--scale)); white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,22,65,.14);
+}
+.sf-stage.fragment.visible .sf-link{ animation:sfPop .5s ease both; }
+@keyframes sfPop{
+  0%{ transform:scale(.6) rotate(-6deg); opacity:0; }
+  60%{ transform:scale(1.08) rotate(2deg); }
+  100%{ transform:scale(1) rotate(0); opacity:1; }
+}
+
+/* Paso 3 · sobre de correo con el link entrando */
+.sf-envelope{
+  position:relative; width:calc(74px*var(--scale)); height:calc(50px*var(--scale));
+}
+.sf-env-body{
+  position:absolute; inset:0; background:#fff; border:2px solid var(--uow);
+  border-radius:6px; box-shadow:0 2px 8px rgba(0,22,65,.18);
+}
+.sf-env-flap{
+  position:absolute; top:0; left:0; right:0; height:56%;
+  background:var(--uow); clip-path:polygon(0 0,100% 0,50% 100%);
+  z-index:3; transform-origin:top; border-radius:6px 6px 0 0;
+}
+.sf-env-letter{
+  position:absolute; left:50%; top:-14px; transform:translateX(-50%);
+  font-size:calc(16px*var(--scale)); z-index:2; opacity:0;
+}
+/* al revelarse: la carta baja al sobre y la solapa se cierra */
+.sf-stage.fragment.visible .sf-env-letter{ animation:sfDrop 1s ease .1s both; }
+.sf-stage.fragment.visible .sf-env-flap{ animation:sfSeal .5s ease .95s both; }
+@keyframes sfDrop{
+  0%{ top:-22px; opacity:0; }
+  30%{ opacity:1; }
+  100%{ top:16px; opacity:1; }
+}
+@keyframes sfSeal{
+  from{ transform:rotateX(120deg); }
+  to{ transform:rotateX(0deg); }
+}
+
+/* Paso 4 · LaTeX (tikzpicture) que se escribe y luego se transforma en QR */
+.sf-morph{
+  position:relative;
+  width:calc(104px*var(--scale)); height:calc(96px*var(--scale));
+  display:flex; align-items:center; justify-content:center;
+}
+.sf-latex{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; justify-content:center; gap:1px;
+  background:#0f1730; color:#d7e3ff; border:1px solid #1f2b4d;
+  border-radius:8px; padding:8px 9px; text-align:left;
+  font-family:'Courier New',monospace; line-height:1.5;
+  box-shadow:0 2px 8px rgba(0,0,0,.25); overflow:hidden;
+}
+.sf-qr{
+  position:absolute; inset:0; opacity:0;
+  display:flex; align-items:center; justify-content:center;
+  background:#fff; border-radius:8px; padding:5px;
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.sf-qr-svg{ width:100%; height:100%; display:block; }
+/* tras teclear las líneas (~1.9s): el LaTeX se desvanece y el QR se "cristaliza" */
+.sf-stage.fragment.visible .sf-latex{ animation:sfLatexOut .8s ease 1.95s both; }
+.sf-stage.fragment.visible .sf-qr{ animation:sfQrIn .7s cubic-bezier(.2,1.3,.4,1) 2.2s both; }
+@keyframes sfLatexOut{
+  0%{ opacity:1; transform:scale(1); }
+  100%{ opacity:0; transform:scale(.6) rotate(-8deg); }
+}
+@keyframes sfQrIn{
+  0%{ opacity:0; transform:scale(.35) rotate(10deg); filter:blur(3px); }
+  70%{ opacity:1; transform:scale(1.06) rotate(0); filter:blur(0); }
+  100%{ opacity:1; transform:scale(1); }
+}
+
+/* "ahora se puede compartir" — banda propia centrada bajo el flujo */
+.sf-share{
+  background:#e8f7ee; color:#1a7a45; border:1.5px solid #4caf72;
+  border-radius:20px; padding:9px 16px; font-weight:700;
+  font-size:calc(12.5px*var(--scale)); white-space:nowrap;
+  box-shadow:0 2px 6px rgba(26,122,69,.18);
+  width:max-content; margin:clamp(8px,1.6vh,14px) auto 0;
+}
+.sf-share.fragment.visible{ animation:sfPop .55s ease both; }
+
+/* Paso 5 · resaltar Claude con la cepa naranja */
+.sf-claude{
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  margin-top:clamp(8px,2vh,18px);
+  background:linear-gradient(90deg, rgba(217,119,87,.10), rgba(217,119,87,.20), rgba(217,119,87,.10));
+  border:1.5px solid rgba(217,119,87,.55); border-radius:24px;
+  padding:8px 20px; width:max-content; margin-left:auto; margin-right:auto;
+}
+.sf-claude.fragment.visible{ animation:sfGlow 1.6s ease-in-out infinite alternate; }
+.sf-claude-mark{
+  width:calc(24px*var(--scale)); height:calc(24px*var(--scale)); flex:0 0 auto;
+}
+.sf-claude.fragment.visible .sf-claude-mark{
+  animation:sfSpin 1s ease both;
+  transform-origin:center;
+}
+.sf-claude-txt{
+  font-size:calc(14px*var(--scale)); color:#8a3f24; font-weight:600;
+}
+.sf-claude-txt strong{ color:#D97757; }
+@keyframes sfSpin{
+  0%{ transform:scale(.3) rotate(-120deg); opacity:0; }
+  70%{ transform:scale(1.15) rotate(10deg); }
+  100%{ transform:scale(1) rotate(0); opacity:1; }
+}
+@keyframes sfGlow{
+  from{ box-shadow:0 0 0 rgba(217,119,87,0); }
+  to{ box-shadow:0 0 22px rgba(217,119,87,.5); }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="hint" id="hint">Usa ← → para navegar · +/− agranda <em>esta</em> diapositiva · Ctrl+S guarda los tamaños en el archivo</div>
+<div class="viewport" id="viewport">
+  <div class="stage" id="stage">
+
+
+    <!-- Slide 01 · PORTADA -->
+<section class="slide title-slide active" data-section="-1" style="--scale: 1.7;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="content center">
+    <div class="title-box">
+      <h1>Del Cálculo al Biocombustible: Explorando la tasa de cambio</h1>
+      <div class="subtitle"><strong>Propuesta didáctica</strong><br> IV Seminario Estudiantil de Ecuaciones Diferenciales y Educación Matemática<br> </div>
+    </div>
+    <div class="t-author">Daniela Pardo, Manuel Quezada y Antonia Valenzuela</div>
+    <div class="t-institute">Facultad de Educación y Humanidades <br>Facultad de Ciencias<br><strong>Universidad del Bío-Bío</strong> </div>
+    <div class="t-date today-date"></div>
+    <div class="t-logos">
+      <img src="FACI.png" alt="Logo FACI" style="max-width:210px; max-height:100px;">
+      <img src="CCE.png" alt="Logo CCE" style="max-width:300px; max-height:200px;">
+      <img src="UBB.png" alt="Logo UBB" style="max-width:110px; max-height:100px;">
+      <img src="logo_CMM_25_ES_color.png" alt="Logo CMM" style="max-width:110px; max-height:130px;">
+      <img src="LOG_SEMINARIO.png" alt="Logo Seminario" style="max-width:110px; max-height:100px;">
+      <img src="FEDUH.png" alt="Logo FEDUH" style="max-width:210px; max-height:100px;">
+    </div>
+  </div>
+</section>
+
+
+<!-- Slide 02 · INTRODUCCIÓN -->
+<section class="slide active" data-section="0" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Introducción</div>
+  <div class="content">
+    <p class="fragment">La naturaleza abstracta de la derivada y la razón de cambio complejiza su enseñanza y aprendizaje en la Educación Media. Para abordar este desafío, se diseña un recurso didáctico y un simulador interactivo que conecta los Objetivos de Aprendizaje con la realidad ambiental de la región.</p>
+    <p class="fragment">Estos productos fueron utilizados en un <strong>espacio de interacción didáctica</strong>  con un grupo de estudiantes de distintos colegios.</p>
+  </div>
+</section>
+
+
+<!-- Slide 03 · MATEMÁTICA CON SENTIDOS -->
+<section class="slide" data-section="1" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Matemática con sentidos</div>
+  <div class="content">
+    <ul>
+      <li class="fragment"><strong>Aprendizaje Situado:</strong> Conectamos el contenido matemático abstracto directamente con la realidad ambiental de las regiones de Ñuble y Biobío.</li>
+      <li class="fragment"><strong>Pensamiento Crítico y Simulación:</strong> Priorizamos la indagación, la reflexión y el análisis crítico a través de la simulación de datos en tiempo real.</li>
+    </ul>
+  </div>
+</section>
+
+
+<!-- Slide 04 · CONEXIÓN CON LAS BASES CURRICULARES -->
+<section class="slide" data-section="2" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Conexión con las Bases Curriculares</div>
+  <div class="content dense">
+    <p class="fragment" style="text-align:center;">Se vincula con el electivo de <strong>Límites, Derivadas e Integrales</strong>.</p>
+    <div style="display:flex; gap:24px; margin-top:10px;">
+      <div class="tcb fragment" style="flex:1;">
+        <div class="tcb-title">OA3 · Rapidez de cambio</div>
+        <div class="tcb-body">Modelar situaciones o fenómenos que involucren rapidez instantánea de cambio y evaluar la necesidad eventual de ajustar el modelo obtenido.</div>
+      </div>
+      <div class="tcb fragment" style="flex:1;">
+        <div class="tcb-title">OA4 · Derivadas y concavidad</div>
+        <div class="tcb-body">Resolver problemas que involucren crecimiento o decrecimiento, concavidad, puntos máximos, mínimos o de inflexión de una función, a partir del cálculo de la primera y segunda derivada, en forma manuscrita y utilizando herramientas tecnológicas digitales.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- Slide 05 · RECURSOS -->
+<section class="slide" data-section="3" style="--scale: 1.15;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Recursos</div>
+  <div class="content dense">
+    <div class="tcb fragment">
+      <div class="tcb-title">Guía de trabajo</div>
+      <div class="tcb-body">Se presenta como un recurso que acompaña el aprendizaje sin sobrecargar al estudiante con teoría rígida ni con teoremas de difícil acceso.</div>
+    </div>
+    <div style="display:flex; gap:18px; margin-top:6px;">
+      <div class="tcb fragment" style="flex:1;">
+        <div class="tcb-title">HTML · CSS · JavaScript</div>
+        <div class="tcb-body">Herramienta táctil y dinámica que se ejecuta directamente desde el celular o computador del estudiante.</div>
+      </div>
+      <div class="tcb fragment" style="flex:1;">
+        <div class="tcb-title">GitHub · GitHub Pages</div>
+        <div class="tcb-body">Alojan y publican el recurso en línea de forma gratuita, disponible mediante un simple enlace.</div>
+      </div>
+      <div class="tcb fragment" style="flex:1;">
+        <div class="tcb-title">IA (Claude) · Complemento</div>
+        <div class="tcb-body">Herramienta potenciadora para generar páginas web estáticas sin necesidad de conocimientos de programación.</div>
+      </div>
+    </div>
+
+    <!-- ── Banda de animación: código → link → sobre → compartir → Claude ── -->
+    <div class="share-flow">
+
+      <!-- Paso 0: LaTeX (document) escribiéndose, con Claude recorriendo el borde -->
+      <div class="sf-stage fragment">
+        <div class="sf-code sf-tex">
+          <span class="sf-tline" style="--tn:1"><span class="sf-tt">\documentclass{article}</span></span>
+          <span class="sf-tline" style="--tn:2"><span class="sf-tt sf-tt-h">\begin{document}</span></span>
+          <span class="sf-tline" style="--tn:3"><span class="sf-tt sf-tt-in">&nbsp;&nbsp;Hola mundo</span></span>
+          <span class="sf-tline" style="--tn:4"><span class="sf-tt sf-tt-h">\end{document}</span></span>
+          <span class="sf-caret sf-caret-a"></span>
+          <!-- Claude serpenteando por el borde -->
+          <svg class="sf-crawler" viewBox="0 0 24 24" aria-hidden="true">
+            <g fill="#D97757">
+              <rect x="11" y="2" width="2" height="20" rx="1"></rect>
+              <rect x="2" y="11" width="20" height="2" rx="1"></rect>
+              <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(45 12 12)"></rect>
+              <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(-45 12 12)"></rect>
+            </g>
+          </svg>
+        </div>
+        <div class="sf-cap">LaTeX</div>
+      </div>
+
+      <div class="sf-arrow fragment">→</div>
+
+      <!-- Paso 1: bloque de código HTML (con Claude recorriendo el borde) -->
+      <div class="sf-stage fragment">
+        <div class="sf-code">
+          <span class="sf-line">&lt;html&gt;</span>
+          <span class="sf-line sf-line-in">&nbsp;&nbsp;…</span>
+          <span class="sf-line">&lt;/html&gt;</span>
+          <!-- Claude serpenteando por el borde -->
+          <svg class="sf-crawler" viewBox="0 0 24 24" aria-hidden="true">
+            <g fill="#D97757">
+              <rect x="11" y="2" width="2" height="20" rx="1"></rect>
+              <rect x="2" y="11" width="20" height="2" rx="1"></rect>
+              <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(45 12 12)"></rect>
+              <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(-45 12 12)"></rect>
+            </g>
+          </svg>
+        </div>
+        <div class="sf-cap">Código</div>
+      </div>
+
+      <div class="sf-arrow fragment">→</div>
+
+      <!-- Paso 2: se transforma en link -->
+      <div class="sf-stage fragment">
+        <div class="sf-link">🔗 tusitio.github.io</div>
+        <div class="sf-cap">Enlace</div>
+      </div>
+
+      <div class="sf-arrow fragment">→</div>
+
+      <!-- Paso 3: el link entra a un sobre (correo) -->
+      <div class="sf-stage fragment">
+        <div class="sf-envelope">
+          <div class="sf-env-flap"></div>
+          <div class="sf-env-body"></div>
+          <div class="sf-env-letter">🔗</div>
+        </div>
+        <div class="sf-cap">Correo</div>
+      </div>
+
+      <div class="sf-arrow fragment">→</div>
+
+      <!-- Paso 4: código LaTeX (tikzpicture) que se escribe y luego se transforma en un QR -->
+      <div class="sf-stage fragment">
+        <div class="sf-morph">
+          <div class="sf-latex">
+            <span class="sf-tline" style="--tn:1"><span class="sf-tt sf-tt-h">\begin{tikzpicture}</span></span>
+            <span class="sf-tline" style="--tn:2"><span class="sf-tt sf-tt-in">&nbsp;&nbsp;\draw ...</span></span>
+            <span class="sf-tline" style="--tn:3"><span class="sf-tt sf-tt-h">\end{tikzpicture}</span></span>
+            <span class="sf-caret sf-caret-b"></span>
+          </div>
+          <div class="sf-qr">
+            <svg viewBox="0 0 27 27" class="sf-qr-svg" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="0" y="0" width="27" height="27" fill="#fff"/><g fill="#0f1730"><rect x="1" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="14" y="1" width="1" height="1"/><rect x="15" y="1" width="1" height="1"/><rect x="16" y="1" width="1" height="1"/><rect x="19" y="1" width="1" height="1"/><rect x="20" y="1" width="1" height="1"/><rect x="21" y="1" width="1" height="1"/><rect x="22" y="1" width="1" height="1"/><rect x="23" y="1" width="1" height="1"/><rect x="24" y="1" width="1" height="1"/><rect x="25" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="14" y="2" width="1" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="19" y="2" width="1" height="1"/><rect x="25" y="2" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="19" y="3" width="1" height="1"/><rect x="21" y="3" width="1" height="1"/><rect x="22" y="3" width="1" height="1"/><rect x="23" y="3" width="1" height="1"/><rect x="25" y="3" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="15" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="19" y="4" width="1" height="1"/><rect x="21" y="4" width="1" height="1"/><rect x="22" y="4" width="1" height="1"/><rect x="23" y="4" width="1" height="1"/><rect x="25" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="16" y="5" width="1" height="1"/><rect x="19" y="5" width="1" height="1"/><rect x="21" y="5" width="1" height="1"/><rect x="22" y="5" width="1" height="1"/><rect x="23" y="5" width="1" height="1"/><rect x="25" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="6" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="25" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="15" y="7" width="1" height="1"/><rect x="17" y="7" width="1" height="1"/><rect x="19" y="7" width="1" height="1"/><rect x="20" y="7" width="1" height="1"/><rect x="21" y="7" width="1" height="1"/><rect x="22" y="7" width="1" height="1"/><rect x="23" y="7" width="1" height="1"/><rect x="24" y="7" width="1" height="1"/><rect x="25" y="7" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="1" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/><rect x="17" y="9" width="1" height="1"/><rect x="21" y="9" width="1" height="1"/><rect x="24" y="9" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="25" y="10" width="1" height="1"/><rect x="1" y="11" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="6" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="19" y="11" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="23" y="11" width="1" height="1"/><rect x="24" y="11" width="1" height="1"/><rect x="25" y="11" width="1" height="1"/><rect x="1" y="12" width="1" height="1"/><rect x="2" y="12" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="11" y="12" width="1" height="1"/><rect x="14" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="24" y="12" width="1" height="1"/><rect x="4" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="13" y="13" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="16" y="13" width="1" height="1"/><rect x="17" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="24" y="13" width="1" height="1"/><rect x="25" y="13" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="13" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="22" y="14" width="1" height="1"/><rect x="25" y="14" width="1" height="1"/><rect x="1" y="15" width="1" height="1"/><rect x="4" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="7" y="15" width="1" height="1"/><rect x="12" y="15" width="1" height="1"/><rect x="13" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="20" y="15" width="1" height="1"/><rect x="23" y="15" width="1" height="1"/><rect x="24" y="15" width="1" height="1"/><rect x="25" y="15" width="1" height="1"/><rect x="2" y="16" width="1" height="1"/><rect x="5" y="16" width="1" height="1"/><rect x="6" y="16" width="1" height="1"/><rect x="8" y="16" width="1" height="1"/><rect x="13" y="16" width="1" height="1"/><rect x="14" y="16" width="1" height="1"/><rect x="15" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="24" y="16" width="1" height="1"/><rect x="1" y="17" width="1" height="1"/><rect x="3" y="17" width="1" height="1"/><rect x="4" y="17" width="1" height="1"/><rect x="5" y="17" width="1" height="1"/><rect x="7" y="17" width="1" height="1"/><rect x="8" y="17" width="1" height="1"/><rect x="12" y="17" width="1" height="1"/><rect x="13" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/><rect x="21" y="17" width="1" height="1"/><rect x="22" y="17" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="17" y="18" width="1" height="1"/><rect x="21" y="18" width="1" height="1"/><rect x="22" y="18" width="1" height="1"/><rect x="24" y="18" width="1" height="1"/><rect x="25" y="18" width="1" height="1"/><rect x="1" y="19" width="1" height="1"/><rect x="2" y="19" width="1" height="1"/><rect x="3" y="19" width="1" height="1"/><rect x="4" y="19" width="1" height="1"/><rect x="5" y="19" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="7" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="14" y="19" width="1" height="1"/><rect x="15" y="19" width="1" height="1"/><rect x="16" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="19" y="19" width="1" height="1"/><rect x="21" y="19" width="1" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="24" y="19" width="1" height="1"/><rect x="25" y="19" width="1" height="1"/><rect x="1" y="20" width="1" height="1"/><rect x="7" y="20" width="1" height="1"/><rect x="11" y="20" width="1" height="1"/><rect x="13" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="21" y="20" width="1" height="1"/><rect x="22" y="20" width="1" height="1"/><rect x="1" y="21" width="1" height="1"/><rect x="3" y="21" width="1" height="1"/><rect x="4" y="21" width="1" height="1"/><rect x="5" y="21" width="1" height="1"/><rect x="7" y="21" width="1" height="1"/><rect x="9" y="21" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="12" y="21" width="1" height="1"/><rect x="13" y="21" width="1" height="1"/><rect x="14" y="21" width="1" height="1"/><rect x="15" y="21" width="1" height="1"/><rect x="17" y="21" width="1" height="1"/><rect x="18" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="20" y="21" width="1" height="1"/><rect x="21" y="21" width="1" height="1"/><rect x="22" y="21" width="1" height="1"/><rect x="1" y="22" width="1" height="1"/><rect x="3" y="22" width="1" height="1"/><rect x="4" y="22" width="1" height="1"/><rect x="5" y="22" width="1" height="1"/><rect x="7" y="22" width="1" height="1"/><rect x="10" y="22" width="1" height="1"/><rect x="11" y="22" width="1" height="1"/><rect x="13" y="22" width="1" height="1"/><rect x="16" y="22" width="1" height="1"/><rect x="20" y="22" width="1" height="1"/><rect x="21" y="22" width="1" height="1"/><rect x="22" y="22" width="1" height="1"/><rect x="23" y="22" width="1" height="1"/><rect x="1" y="23" width="1" height="1"/><rect x="3" y="23" width="1" height="1"/><rect x="4" y="23" width="1" height="1"/><rect x="5" y="23" width="1" height="1"/><rect x="7" y="23" width="1" height="1"/><rect x="9" y="23" width="1" height="1"/><rect x="10" y="23" width="1" height="1"/><rect x="14" y="23" width="1" height="1"/><rect x="16" y="23" width="1" height="1"/><rect x="17" y="23" width="1" height="1"/><rect x="21" y="23" width="1" height="1"/><rect x="25" y="23" width="1" height="1"/><rect x="1" y="24" width="1" height="1"/><rect x="7" y="24" width="1" height="1"/><rect x="12" y="24" width="1" height="1"/><rect x="14" y="24" width="1" height="1"/><rect x="17" y="24" width="1" height="1"/><rect x="18" y="24" width="1" height="1"/><rect x="19" y="24" width="1" height="1"/><rect x="21" y="24" width="1" height="1"/><rect x="22" y="24" width="1" height="1"/><rect x="24" y="24" width="1" height="1"/><rect x="1" y="25" width="1" height="1"/><rect x="2" y="25" width="1" height="1"/><rect x="3" y="25" width="1" height="1"/><rect x="4" y="25" width="1" height="1"/><rect x="5" y="25" width="1" height="1"/><rect x="6" y="25" width="1" height="1"/><rect x="7" y="25" width="1" height="1"/><rect x="9" y="25" width="1" height="1"/><rect x="10" y="25" width="1" height="1"/><rect x="12" y="25" width="1" height="1"/><rect x="13" y="25" width="1" height="1"/><rect x="14" y="25" width="1" height="1"/><rect x="16" y="25" width="1" height="1"/><rect x="17" y="25" width="1" height="1"/><rect x="18" y="25" width="1" height="1"/><rect x="19" y="25" width="1" height="1"/><rect x="20" y="25" width="1" height="1"/><rect x="24" y="25" width="1" height="1"/><rect x="25" y="25" width="1" height="1"/></g></svg>
+          </div>
+        </div>
+        <div class="sf-cap">LaTeX → QR</div>
+      </div>
+
+    </div>
+
+    <div class="sf-share fragment">✓ Ahora se puede compartir</div>
+
+    <!-- Paso 5: se resalta Claude con su símbolo de cepa naranja -->
+    <div class="sf-claude fragment">
+      <svg class="sf-claude-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <g fill="#D97757">
+          <rect x="11" y="2" width="2" height="20" rx="1"></rect>
+          <rect x="2" y="11" width="20" height="2" rx="1"></rect>
+          <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(45 12 12)"></rect>
+          <rect x="11" y="2" width="2" height="20" rx="1" transform="rotate(-45 12 12)"></rect>
+        </g>
+      </svg>
+      <span class="sf-claude-txt">Potenciado por <strong>Claude</strong></span>
+    </div>
+  </div>
+</section>
+
+
+<!-- Slide 06 · REGISTRO DE AULA: EXPLORADOR INTERACTIVO DE SIMULACIÓN -->
+<section class="slide" data-section="4" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Registro de aula: Explorador Interactivo de Simulación</div>
+  <div class="content" style="padding:20px 40px;">
+    <p>Estudiantes utilizando de forma autónoma el simulador del HTML desde sus dispositivos electrónicos.</p>
+    <div class="subfigs" style="margin-top:10px;">
+      <figure class="subfig"><img src="im1.png" alt="Registro de aula 1"></figure>
+      <figure class="subfig"><img src="im2.png" alt="Registro de aula 2"></figure>
+      <figure class="subfig"><img src="im3.png" alt="Registro de aula 3"></figure>
+      <figure class="subfig"><img src="im4.png" alt="Registro de aula 4"></figure>
+    </div>
+  </div>
+</section>
+
+
+<!-- Slide 07 · REGISTRO DE AULA: INTERACCIÓN CON LOS ESTUDIANTES -->
+<section class="slide" data-section="4" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Registro de aula: Interacción con los Estudiantes</div>
+  <div class="content" style="padding:20px 40px;">
+    <p>Se realizaron actividades de preguntas abiertas en la guía, para ello se realizó una puesta en común.</p>
+    <div class="subfigs" style="margin-top:10px;">
+      <figure class="subfig"><img src="im5.png" alt="Interacción con estudiantes 1"></figure>
+      <figure class="subfig"><img src="im6.png" alt="Interacción con estudiantes 2"></figure>
+      <figure class="subfig"><img src="im7.png" alt="Interacción con estudiantes 3"></figure>
+      <figure class="subfig"><img src="im8.png" alt="Interacción con estudiantes 4"></figure>
+    </div>
+  </div>
+</section>
+
+
+<!-- Slide 08 · GUÍA (iframe) -->
+<section class="slide" data-section="5" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Guía</div>
+  <div class="content" style="padding:0;">
+    <iframe src="Guia_Interactiva/Guia_Final.pdf" style="width:100%; height:100%; border:0; display:block;"></iframe>
+  </div>
+</section>
+
+
+<!-- Slide 09 · HTML (iframe del simulador) -->
+<section class="slide" data-section="5" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">HTML</div>
+  <div class="content" style="padding:0;">
+    <iframe src="Guia_Interactiva/HTML_Final.html" style="width:100%; height:100%; border:0; display:block;"></iframe>
+  </div>
+</section>
+
+
+<!-- Slide 10 · CONCLUSIÓN -->
+<section class="slide" data-section="6" style="--scale: 2;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Conclusión</div>
+  <div class="content">
+    <p class="fragment">La implementación en el aula de la propuesta "Del Cálculo al Biocombustible" demostró que la integración de la tecnología genera un impacto positivo en la motivación y autonomía de los estudiantes.</p>
+    <p class="fragment">Al desplazar el foco de la teoría rígida hacia la experimentación activa, los jóvenes interactuaron con el simulador digital de manera intuitiva y autónoma directamente desde sus dispositivos, validando la accesibilidad y versatilidad técnica de la herramienta en formato HTML.</p>
+  </div>
+</section>
+
+
+<!-- Slide 11 · REFERENCIAS -->
+<section class="slide" data-section="7" style="--scale: 1.9;">
+  <div class="topbar"><span class="topbar-left">Biocombustible</span> <span class="topbar-center">Propuesta Didáctica</span> <span class="topbar-right">Universidad del Bío-Bío</span></div>
+  <div class="frametitle">Referencias</div>
+  <div class="content dense">
+    <ol class="bib-list">
+      <li><span class="num">1</span>Colmenares, E. (2026). <em>Proyecto Aplicado 3: Biotecnología Matemática: Dinámica de Microalgas en Fotobiorreactores para Producción de Biocombustible.</em></li>
+      <li><span class="num">2</span>Curriculum Nacional. (2021). <em>Programa HC: Límites, derivadas e integrales 3° y 4° medio.</em> https://www.curriculumnacional.cl/sites/default/files/adjuntos/recursos/2024-12/articles-140143_programa.pdf</li>
+      <li><span class="num">3</span>Droop, M. R. (1968). <em>Vitamin B12 and marine ecology. IV. The kinetics of uptake, growth and inhibition in Monochrysis lutheri.</em> Journal of the Marine Biological Association of the United Kingdom, 48(3), 689–733.</li>
+      <li><span class="num">4</span>Monod, J. (1949). <em>The growth of bacterial cultures.</em> Annual Review of Microbiology, 3, 371–394.</li>
+      <li><span class="num">5</span>Pirt, S. J. (1975). <em>Principles of Microbe and Cell Cultivation.</em> Blackwell Scientific Publications.</li>
+    </ol>
+  </div>
+</section>
+
+  <div class="footbar global" id="globalFootbar">
+    <div class="fb-author"> <strong>Escuela de Pedagogía en Educación Matemática</strong>  </div>
+    <div class="fb-title">IV SE²D–PEM · UBB 2026</div>
+    <div class="fb-date">
+      <div class="fb-controls">
+        <button id="prevBtn" title="Anterior (←)">‹</button>
+        <button id="timerBtn" title="Temporizador (T)">◔</button>
+        <button id="saveBtn" title="Guardar copia del index.html con los tamaños actuales (Ctrl+S)">⬇</button>
+        <button id="fsBtn" title="Pantalla completa (F)">⤢</button>
+        <button id="nextBtn" title="Siguiente (→)">›</button>
+      </div>
+      <span class="fb-page" id="globalPage"></span>
+      <span class="today-date" id="globalDate"></span>
+    </div>
+  </div>
+
+  <!-- ═══════════ TEMPORIZADOR GLOBAL (flota sobre el encabezado en CUALQUIER slide) ═══════════ -->
+  <div id="digTimer" class="dig-timer">
+    <div class="dt-ring-wrap">
+      <svg class="dt-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="dt-ring-bg" cx="60" cy="60" r="54"></circle>
+        <circle class="dt-ring-fg" id="dtRing" cx="60" cy="60" r="54"></circle>
+      </svg>
+      <div class="dt-clock">
+        <input class="dt-field" id="dtMin" inputmode="numeric" maxlength="2" value="01" aria-label="minutos">
+        <span class="dt-colon">:</span>
+        <input class="dt-field" id="dtSec" inputmode="numeric" maxlength="2" value="00" aria-label="segundos">
+      </div>
+    </div>
+    <div class="dt-btns">
+      <button class="dt-btn dt-reset" id="dtReset" title="Reiniciar">↺</button>
+      <button class="dt-btn dt-play" id="dtPlay" title="Iniciar / Pausar">▶</button>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var idx = slides.findIndex(function(s){return s.classList.contains('active');});
+  if(idx < 0){ idx = 0; }
+
+  // ---- pristine snapshot, taken before ANY runtime mutation (KaTeX rendering,
+  // class toggling, the stage-fit transform, etc). Per-slide zoom changes are
+  // mirrored onto this clone too, so "export" can write back clean source HTML
+  // (original \(...\) LaTeX, no frozen runtime state) with just the size tweaks
+  // baked in as a style="--scale:N" attribute on each slide. ----
+  var pristineDoc = document.documentElement.cloneNode(true);
+  var pristineSlides = Array.prototype.slice.call(pristineDoc.querySelectorAll('.slide'));
+
+  // ---- resume where you left off: while editing the HTML you'd otherwise have to
+  // click "next" all the way back to your slide after every reload. The URL hash
+  // (#7) and localStorage both remember the last slide; the hash wins if present,
+  // since it survives copy/paste, bookmarking, and manual F5 refreshes too. ----
+  function readHashSlide(){
+    var n = parseInt(location.hash.replace('#',''), 10);
+    if(!isNaN(n) && n>=1 && n<=total) return n-1;
+    return null;
+  }
+  function readStoredSlide(){
+    try {
+      var s = parseInt(localStorage.getItem('uow_pres_slide'), 10);
+      if(!isNaN(s) && s>=0 && s<total) return s;
+    } catch(e){}
+    return null;
+  }
+  var resume = readHashSlide();
+  if(resume === null) resume = readStoredSlide();
+  if(resume !== null) idx = resume;
+
+  var stage = document.getElementById('stage');
+  var viewport = document.getElementById('viewport');
+  var progress = document.getElementById('progress');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var fsBtn = document.getElementById('fsBtn');
+  var saveBtn = document.getElementById('saveBtn');
+  var hint = document.getElementById('hint');
+  var globalDate = document.getElementById('globalDate');
+  var globalPage = document.getElementById('globalPage');
+
+  // the author/title/date footer is identical on every slide, so it lives once
+  // in the markup (#globalFootbar) instead of being repeated on every section; only
+  // the "N / total" page counter actually changes, and that's updated here on navigation.
+  function fillFooter(){
+    var dateStr = new Date().toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
+    globalDate.textContent = dateStr;
+  }
+
+  // ---- per-slide independent zoom -------------------------------------------------
+  // Each slide section carries its own --scale custom property (inline
+  // style). CSS already reads var(--scale) everywhere (font-size, image max-height,
+  // etc.), so setting it on one slide element only ever affects that slide — slides
+  // left untouched simply inherit the :root default of 1. No global flag involved.
+  var SCALE_MIN = 0.6, SCALE_MAX = 2.0, SCALE_STEP = 0.1;
+  var SCALE_KEY = 'uow_pres_slide_scales';
+
+  function loadScaleMap(){
+    try {
+      var raw = localStorage.getItem(SCALE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e){ return {}; }
+  }
+  function saveScaleMap(map){
+    try { localStorage.setItem(SCALE_KEY, JSON.stringify(map)); } catch(e){}
+  }
+  function getScale(slideEl){
+    var v = parseFloat(slideEl.style.getPropertyValue('--scale'));
+    return isNaN(v) ? 1 : v;
+  }
+  function setScale(i, value){
+    value = Math.max(SCALE_MIN, Math.min(SCALE_MAX, +value.toFixed(2)));
+    slides[i].style.setProperty('--scale', value);
+    pristineSlides[i].style.setProperty('--scale', value);
+    var map = loadScaleMap();
+    if(value === 1){ delete map[i]; } else { map[i] = value; }
+    saveScaleMap(map);
+    updateZoomDisplay();
+  }
+  function scaleUp(){ setScale(idx, getScale(slides[idx]) + SCALE_STEP); }
+  function scaleDown(){ setScale(idx, getScale(slides[idx]) - SCALE_STEP); }
+
+  // Restore any scales saved from a previous session that haven't been exported
+  // into the file yet. A value already baked into the HTML (inline style coming
+  // straight from the source file) always wins over a leftover localStorage entry.
+  (function restoreSavedScales(){
+    var map = loadScaleMap();
+    Object.keys(map).forEach(function(key){
+      var i = parseInt(key, 10);
+      if(isNaN(i) || i<0 || i>=total) return;
+      if(slides[i].style.getPropertyValue('--scale')) return; // file already sets it
+      slides[i].style.setProperty('--scale', map[i]);
+      pristineSlides[i].style.setProperty('--scale', map[i]);
+    });
+  })();
+
+  function updateZoomDisplay(){
+    var pct = Math.round(getScale(slides[idx]) * 100);
+    globalPage.textContent = (idx+1) + ' / ' + total + (pct !== 100 ? '  \u00b7  ' + pct + '%' : '');
+  }
+
+  // ---- export: download a copy of this same file with the per-slide sizes baked in ----
+  function exportHTML(){
+    pristineSlides.forEach(function(s, i){ s.classList.toggle('active', i === idx); });
+    var html = '<!DOCTYPE html>\n' + pristineDoc.outerHTML;
+    var blob = new Blob([html], {type:'text/html'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  saveBtn.addEventListener('click', exportHTML);
+
+  // ---- fragments: reveal pieces of a slide one at a time ---------------------------
+  // Two opt-in modes, same visual style, pick whichever fits each slide:
+  //   class="fragment"       -> click-driven. Each press of next/prev (clicker,
+  //                              arrow keys, swipe, the on-screen buttons) reveals
+  //                              or hides one more piece, like a PowerPoint "appear"
+  //                              build, before the deck actually changes slide.
+  //   class="fragment-auto"  -> time-driven. Reveals on its own, staggered, the
+  //                              moment you land on the slide — no clicks needed.
+  //                              Optional data-delay="600" (ms) per element to tune
+  //                              its own timing; otherwise a sensible default stagger.
+  // Both can be mixed on the same slide if needed.
+  var fragRevealed = {}; // slideIndex -> how many .fragment elements are currently shown
+
+  function getFragments(slideEl){
+    return Array.prototype.slice.call(slideEl.querySelectorAll('.fragment'));
+  }
+  function applyFragmentVisibility(i){
+    var frags = getFragments(slides[i]);
+    var n = fragRevealed[i] || 0;
+    frags.forEach(function(el, j){ el.classList.toggle('visible', j < n); });
+    // Sync QA panels for slides that use the qa-slide pattern
+    syncQAPanels(slides[i], n);
+  }
+
+  // For .qa-slide: show only the panel whose data-qa == n, hide all others.
+  // Panel 0 has no .fragment (always in DOM), panels 1-N do.
+  function syncQAPanels(slideEl, n){
+    var panels = Array.prototype.slice.call(slideEl.querySelectorAll('.qa-panel'));
+    if(!panels.length) return;
+    panels.forEach(function(p){
+      var qa = parseInt(p.getAttribute('data-qa'), 10);
+      var show = (qa === n);
+      p.style.opacity = show ? '1' : '0';
+      p.style.pointerEvents = show ? 'auto' : 'none';
+    });
+  }
+  function setRevealed(i, n){
+    fragRevealed[i] = n;
+    applyFragmentVisibility(i);
+  }
+
+  var autoTimers = [];
+  function clearAutoTimers(){
+    autoTimers.forEach(clearTimeout);
+    autoTimers = [];
+  }
+  function playAutoFragments(slideEl){
+    clearAutoTimers();
+    var els = Array.prototype.slice.call(slideEl.querySelectorAll('.fragment-auto'));
+    els.forEach(function(el){ el.classList.remove('visible'); });
+    els.forEach(function(el, i){
+      var delay = parseInt(el.getAttribute('data-delay'), 10);
+      if(isNaN(delay)) delay = 160 + i*220;
+      autoTimers.push(setTimeout(function(){ el.classList.add('visible'); }, delay));
+    });
+  }
+
+  var lastIdx = -1;
+
+  // ---- videos con autoplay+loop: se reproducen solo mientras su diapositiva
+  // está activa; al salir de la diapositiva se pausan y se rebobinan, para
+  // que la próxima vez que se entre vuelvan a arrancar desde el inicio.
+  function manageAutoplayVideos(activeIdx){
+    slides.forEach(function(s, i){
+      var vids = s.querySelectorAll('video.autoplay-loop-video');
+      vids.forEach(function(v){
+        if(i === activeIdx){
+          v.currentTime = 0;
+          var p = v.play();
+          if(p && p.catch) p.catch(function(){});
+        } else {
+          v.pause();
+          v.currentTime = 0;
+        }
+      });
+    });
+  }
+
+  function update(){
+    var changed = idx !== lastIdx;
+    slides.forEach(function(s, i){ s.classList.toggle('active', i === idx); });
+    progress.style.width = ((idx+1)/total*100) + '%';
+    updateZoomDisplay();
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === total-1;
+    try { history.replaceState(null, '', '#' + (idx+1)); } catch(e){}
+    try { localStorage.setItem('uow_pres_slide', idx); } catch(e){}
+    if(changed){
+      playAutoFragments(slides[idx]);
+      manageAutoplayVideos(idx);
+      lastIdx = idx;
+    }
+  }
+
+  function goTo(i){
+    if(i < 0) i = 0;
+    if(i > total-1) i = total-1;
+    idx = i;
+    setRevealed(idx, getFragments(slides[idx]).length); // jumping straight here -> show it fully built
+    update();
+  }
+  function next(){
+    var frags = getFragments(slides[idx]);
+    var n = fragRevealed[idx] || 0;
+    if(n < frags.length){ setRevealed(idx, n + 1); return; }
+    if(idx < total - 1){
+      idx = idx + 1;
+      setRevealed(idx, 0); // arriving forward -> build it up one click at a time
+      update();
+    }
+  }
+  function prev(){
+    var n = fragRevealed[idx] || 0;
+    if(n > 0){ setRevealed(idx, n - 1); return; }
+    if(idx > 0){
+      idx = idx - 1;
+      setRevealed(idx, getFragments(slides[idx]).length); // arriving backward -> already fully built
+      update();
+    }
+  }
+
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+
+  window.addEventListener('hashchange', function(){
+    var h = readHashSlide();
+    if(h !== null && h !== idx){ goTo(h); }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if((e.key === 's' || e.key === 'S') && (e.ctrlKey || e.metaKey)){ e.preventDefault(); exportHTML(); return; }
+    if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); prev(); }
+    else if(e.key === 'Home'){ e.preventDefault(); goTo(0); }
+    else if(e.key === 'End'){ e.preventDefault(); goTo(total-1); }
+    else if(e.key === 'f' || e.key === 'F'){ toggleFullscreen(); }
+    else if(e.key === '+' || e.key === '='){ scaleUp(); }
+    else if(e.key === '-' || e.key === '_'){ scaleDown(); }
+    else if((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey){
+      // no dispares si estás escribiendo en el propio input del timer
+      if(document.activeElement && document.activeElement.classList.contains('dt-field')) return;
+      e.preventDefault(); if(window.__toggleTimer) window.__toggleTimer();
+    }
+  });
+
+  var touchStartX = null;
+  viewport.addEventListener('touchstart', function(e){ touchStartX = e.changedTouches[0].clientX; }, {passive:true});
+  viewport.addEventListener('touchend', function(e){
+    if(touchStartX === null) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 50){ dx < 0 ? next() : prev(); }
+    touchStartX = null;
+  }, {passive:true});
+
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      (stage.requestFullscreen || stage.webkitRequestFullscreen || function(){}).call(stage);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+    }
+  }
+  fsBtn.addEventListener('click', toggleFullscreen);
+
+  function fitStage(){
+    var vw = viewport.clientWidth, vh = viewport.clientHeight;
+    var fitScale = Math.min(vw/1280, vh/720) * 0.94;
+    stage.style.transform = 'scale(' + fitScale + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  document.addEventListener('fullscreenchange', fitStage);
+  fitStage();
+
+  fillFooter();
+  setRevealed(idx, getFragments(slides[idx]).length);
+  update();
+
+  if(window.renderMathInElement){
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: "\\[", right: "\\]", display: true},
+        {left: "\\(", right: "\\)", display: false}
+      ],
+      throwOnError: false
+    });
+  }
+
+  setTimeout(function(){ hint.classList.add('show'); }, 400);
+  setTimeout(function(){ hint.classList.remove('show'); }, 3800);
+
+  // ════════════════════════════════════════════════════════════════
+  //  TEMPORIZADOR (anclado en la banda azul del encabezado, a la derecha)
+  //   · Botón ◔ del footbar (o tecla "T") lo muestra/oculta.
+  //   · Aparece solo en la diapositiva de Preguntas de Activación.
+  //   · Se ESCRIBE el tiempo en los campos MM : SS.
+  //   · ▶/⏸ inicia-pausa, ↺ reinicia. Aro de progreso + alerta al llegar a 0.
+  // ════════════════════════════════════════════════════════════════
+  (function initDigitalTimer(){
+    var box   = document.getElementById('digTimer');
+    if(!box) return;
+    var btn   = document.getElementById('timerBtn');
+    var minEl = document.getElementById('dtMin');
+    var secEl = document.getElementById('dtSec');
+    var playB = document.getElementById('dtPlay');
+    var resetB= document.getElementById('dtReset');
+    var ring  = document.getElementById('dtRing');
+
+    var CIRC = 2 * Math.PI * 54;
+    ring.style.strokeDasharray = CIRC.toFixed(2);
+
+    var totalSec = 60, remaining = 60, running = false, tickId = null;
+
+    function pad(n){ n = Math.max(0, n|0); return (n<10?'0':'')+n; }
+    function writeFields(sec){ minEl.value = pad(Math.floor(sec/60)); secEl.value = pad(sec%60); }
+    function readFields(){
+      var m = parseInt(minEl.value,10); if(isNaN(m)) m=0;
+      var s = parseInt(secEl.value,10); if(isNaN(s)) s=0;
+      m = Math.min(99, Math.max(0, m));
+      s = Math.min(59, Math.max(0, s));
+      totalSec = m*60 + s; if(totalSec < 1) totalSec = 1;
+      remaining = totalSec; writeFields(remaining);
+    }
+    function setState(){
+      box.classList.remove('running','warning','danger','done');
+      if(remaining <= 0){ box.classList.add('done','danger'); return; }
+      if(running) box.classList.add('running');
+      if(remaining <= 5) box.classList.add('danger');
+      else if(remaining <= 10) box.classList.add('warning');
+    }
+    function paintRing(){
+      var frac = totalSec>0 ? remaining/totalSec : 0;
+      ring.style.strokeDashoffset = (CIRC*(1-frac)).toFixed(2);
+    }
+    function paint(){ writeFields(remaining); paintRing(); setState(); }
+
+    function beep(){
+      try {
+        var ac = new (window.AudioContext||window.webkitAudioContext)();
+        [0,0.28,0.56].forEach(function(t){
+          var o=ac.createOscillator(), g=ac.createGain();
+          o.connect(g); g.connect(ac.destination);
+          o.type='sine'; o.frequency.value=880;
+          g.gain.setValueAtTime(.0001, ac.currentTime+t);
+          g.gain.exponentialRampToValueAtTime(.3, ac.currentTime+t+0.02);
+          g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+t+0.22);
+          o.start(ac.currentTime+t); o.stop(ac.currentTime+t+0.24);
+        });
+      } catch(e){}
+    }
+    function stopTick(){ if(tickId){ clearInterval(tickId); tickId=null; } running=false; }
+    function tick(){
+      remaining--;
+      if(remaining <= 0){ remaining=0; paint(); stopTick(); box.classList.add('done'); beep(); playB.textContent='▶'; return; }
+      paint();
+    }
+    function play(){
+      if(running){ stopTick(); playB.textContent='▶'; setState(); return; }
+      if(remaining <= 0) readFields();
+      if(remaining <= 0) return;
+      running = true; playB.textContent='⏸'; setState();
+      tickId = setInterval(tick, 1000);
+    }
+    function reset(){
+      stopTick(); readFields();
+      box.classList.remove('done'); playB.textContent='▶'; paint();
+    }
+
+    // edición de campos
+    [minEl, secEl].forEach(function(el){
+      el.addEventListener('focus', function(){ if(running){ stopTick(); playB.textContent='▶'; setState(); } el.select(); });
+      el.addEventListener('input', function(){ el.value = el.value.replace(/[^0-9]/g,'').slice(0,2); });
+      el.addEventListener('blur', function(){ readFields(); paint(); });
+      el.addEventListener('keydown', function(e){
+        e.stopPropagation(); // no cambiar de diapositiva mientras se escribe
+        if(e.key === 'Enter'){ el.blur(); play(); e.preventDefault(); }
+        else if(e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+          e.preventDefault();
+          var v = parseInt(el.value,10); if(isNaN(v)) v=0;
+          v += (e.key==='ArrowUp'?1:-1);
+          var max = (el===secEl?59:99);
+          if(v<0) v=max; if(v>max) v=0;
+          el.value = pad(v); readFields(); paint();
+        }
+      });
+    });
+
+    playB.addEventListener('click', play);
+    resetB.addEventListener('click', reset);
+
+    function show(){ box.classList.add('visible'); readFields(); paint(); }
+    function hide(){ stopTick(); box.classList.remove('visible'); playB.textContent='▶'; }
+    function toggle(){ box.classList.contains('visible') ? hide() : show(); }
+
+    btn.addEventListener('click', toggle);
+    window.__toggleTimer = toggle;
+
+    paint();
+  })();
+})();
+
+</script></body></html>
